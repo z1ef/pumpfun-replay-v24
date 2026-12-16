@@ -418,7 +418,7 @@ export function createStrategy(P: Params): Bot {
         const heldFor = slot - h.entrySlot;
 
         if (h.kind === 'probe') {
-          if (heldFor >= P.probeHold || gain >= 0.03 || gain <= -0.025) sellAll(mint);
+          if (heldFor >= P.probeHold || gain >= 0.04 || gain <= -0.03) sellAll(mint);
           continue;
         }
         if (h.kind === 'scalp') {
@@ -581,10 +581,7 @@ export function createStrategy(P: Params): Bot {
           curve.real_quote_reserves >= sol(P.probeMinRqSol) &&
           slot - c.lastTradeSlot <= 5
         ) {
-          const pc = crowdOver(c, slot, 10);
-          if (pc.buyers >= 6 && pc.net > 0 && pc.whaleShare <= 0.4) {
-            probeCands.push({ mint, rq: curve.real_quote_reserves });
-          }
+          probeCands.push({ mint, rq: curve.real_quote_reserves });
         }
       }
       cands.sort((a, b) => b.score - a.score || (a.mint < b.mint ? -1 : a.mint > b.mint ? 1 : 0));
