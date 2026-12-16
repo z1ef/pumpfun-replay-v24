@@ -576,7 +576,7 @@ export function createStrategy(P: Params): Bot {
         const cap = state.maxBuyLamports(cand.mint);
         // Crowd-scaled first tranche: a stronger crowd earns a larger
         // first step; a threshold crowd starts at three-fifths size.
-        const scale = cand.buyers >= 16 || cand.net >= 8 ? 1.4 : cand.buyers >= 13 ? 1 : 0.6;
+        const scale = cand.buyers >= 17 || cand.net >= 9 ? 1.4 : cand.buyers >= 14 ? 1 : 0.6;
         let amount = sol(P.tranche1 * scale);
         if (amount > cap) amount = cap;
         if (amount < MIN_BUY) continue;
