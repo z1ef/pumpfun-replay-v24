@@ -438,6 +438,9 @@ export function createStrategy(P: Params): Bot {
         }
         const floor = h.banked >= 1 ? 0.002 : -P.stop;
         let exit = gain <= floor;
+        // Early loser cut: a position still underwater after the crowd's
+        // first push, with flow already negative, rarely recovers.
+        if (!exit && h.banked === 0 && heldFor >= 12 && gain <= -0.02 && c !== undefined && crowdOver(c, slot, 10).net < 0) exit = true;
         if (!exit && h.banked === 2 && h.peakValue > 0n && Number(value) <= Number(h.peakValue) * (1 - P.trail)) exit = true;
         if (!exit && c !== undefined && heldFor >= 15) {
           const decay = crowdOver(c, slot, 10);
@@ -492,6 +495,8 @@ export function createStrategy(P: Params): Bot {
       interface Cand {
         mint: Pubkey;
         score: number;
+        buyers: number;
+        net: number;
       }
       const cands: Cand[] = [];
       const scalpCands: Cand[] = [];
@@ -528,7 +533,7 @@ export function createStrategy(P: Params): Bot {
             crowd.sellShare <= P.maxSellShare &&
             velocity(c, slot, px) >= (hi ? 0.05 : P.minVelocity)
           ) {
-            cands.push({ mint, score: crowd.buyers * 10 + crowd.net * 2 + c.rung * 3 });
+            cands.push({ mint, score: crowd.buyers * 10 + crowd.net * 2 + c.rung * 3, buyers: crowd.buyers, net: crowd.net });
             isCand = true;
           }
         }
@@ -549,7 +554,7 @@ export function createStrategy(P: Params): Bot {
             crowd.sellShare <= 0.2 &&
             velocity(c, slot, px) >= P.scalpVelocity
           ) {
-            scalpCands.push({ mint, score: crowd.buyers * 10 + crowd.net * 2 });
+            scalpCands.push({ mint, score: crowd.buyers * 10 + crowd.net * 2, buyers: crowd.buyers, net: crowd.net });
             isCand = true;
           }
         }
@@ -569,7 +574,10 @@ export function createStrategy(P: Params): Bot {
       for (const cand of cands) {
         if (!canOpen()) break;
         const cap = state.maxBuyLamports(cand.mint);
-        let amount = sol(P.tranche1);
+        // Crowd-scaled first tranche: a stronger crowd earns a larger
+        // first step; a threshold crowd starts at three-fifths size.
+        const scale = cand.buyers >= 16 || cand.net >= 8 ? 1.4 : cand.buyers >= 13 ? 1 : 0.6;
+        let amount = sol(P.tranche1 * scale);
         if (amount > cap) amount = cap;
         if (amount < MIN_BUY) continue;
         if (state.freeCashLamports() < amount + tx) continue;
