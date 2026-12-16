@@ -25,8 +25,8 @@ await runBot(
   createStrategy({
     ...DEFAULT_PARAMS,
     crowdWindow: 10,
-    minBuyers: 13,
-    minFlow: 5.5,
+    minBuyers: 12,
+    minFlow: 5,
     minBuyVol: 6,
     maxSellShare: 0.12,
     noSellSlots: 6,
