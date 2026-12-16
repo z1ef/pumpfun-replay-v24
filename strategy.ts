@@ -13,43 +13,47 @@
 // one coin to completion.
 //
 // Entry (all must hold on the decision batch):
-//   - the curve's real reserve has reached an upper ladder rung
-//     (25+ SOL of the 3 / 8 / 18 / 35 / 60 ladder) within the last
-//     few slots — demand has actually arrived, recently;
-//   - at least 10 distinct non-creator buyers bought in the last
-//     10 slots, with at least 4 SOL net inflow and 5 SOL gross buy
-//     volume, sells at most 15% of buys, no sell for 6 slots
+//   - the curve's real reserve has reached a ladder rung
+//     (15+ SOL of the 3 / 8 / 18 / 35 / 60 ladder) within the last
+//     10 slots — demand has actually arrived, recently;
+//   - at least 11 distinct non-creator buyers bought in the last
+//     10 slots (and either 14+ buyers or 6.5+ SOL net inflow), with
+//     at least 4.5 SOL net inflow and 6 SOL gross buy volume, sells
+//     at most 12% of buys, no sell for 4 slots, and no single
+//     non-creator buyer accounting for over 40% of crowd volume
 //     (near completion, 55+ SOL, the crowd bar lowers: the reserve
 //     itself is the confirmation);
-//   - price confirms: at least 3.5x the create price and up at
-//     least 12% over the last 10 slots;
+//   - price confirms: at least 3.0x the create price and up at
+//     least 8% over the last 10 slots;
 //   - the creator has not sold, and the coin was seen from its
 //     CreateEvent (window-start orphans have no trustworthy base).
 // There is deliberately no creator-buy gate: a coin that finds its
-// crowd on the upper rungs is a ladder candidate whatever the
-// creator did at launch, which is the main difference from a
-// launch-shape runner. A mid-ladder quick-bank tier was tried and
-// removed: on the dev window it paid curve fees faster than it
-// earned them.
+// crowd on the ladder is a ladder candidate whatever the creator
+// did at launch, which is the main difference from a launch-shape
+// runner. A second, stricter mid-ladder tier (8-28 SOL reserves,
+// 16+ buyers, 2.6x price) banks quick +10% exits for breadth;
+// plain liquid micro round trips were tried for breadth and
+// removed — they paid fees faster than they earned them.
 //
-// Sizing ramp: tranche 1 is 0.06 SOL; tranche 2 needs the position
-// up 10% with the crowd still present; tranche 3 needs +30% and a
-// fresh rung. The per-coin cap is 0.25 SOL and the book holds at
-// most the harness's five positions, ranked by crowd score, so
-// capital disperses across many coins over the window.
+// Sizing ramp: tranche 1 is crowd-scaled (0.03 / 0.05 / 0.07 SOL
+// by crowd strength); tranche 2 needs the position up 4% with the
+// crowd still present; tranche 3 needs +20% and a fresh rung. The
+// per-coin cap is 0.20 SOL and the book holds at most the
+// harness's five positions, ranked by crowd score, so capital
+// disperses across many coins over the window.
 //
-// Exits are a ladder too: bank a third at +30%, a third at +70%,
-// trail the rest 16% under its peak, sell everything at +150%;
-// leave entirely on a -6% stop, a crowd decay (buyers vanish and
-// net flow turns), a stall (under +2% after 60 slots), a creator
-// sell, or a 320-slot fuse. A coin may be re-entered after a
-// 30-slot cooldown, but only on a fresh crowd confirmation, so
+// Exits are a ladder too: bank a third at +12%, a third at +30%,
+// trail the rest 12% under its peak, sell everything at +120%;
+// leave entirely on a -5% stop, an early loser cut (underwater
+// with flow already negative), a crowd decay (buyers vanish and
+// net flow turns), a stall (under +2% after 30 slots), a creator
+// sell, or a 320-slot fuse. A coin may be re-entered once after a
+// 50-slot cooldown, but only on a fresh crowd confirmation, so
 // dispersion comes from repeated small confirmed trades rather
 // than one long ride.
 //
-// Breadth for the 20-coin guardrail comes from the ladder book;
-// paced 0.011 SOL micro round trips on liquid curves only fill a
-// pacing gap, each sold within a few slots.
+// Breadth for the 20-coin guardrail comes from the two ladder
+// tiers themselves.
 //
 // Everything is a pure function of the batch stream: no clock, no
 // randomness, no I/O, insertion-ordered maps and mint-tiebroken
@@ -114,54 +118,54 @@ export interface Params {
 
 export const DEFAULT_PARAMS: Params = {
   crowdWindow: 10,
-  minBuyers: 10,
-  minFlow: 4,
-  minBuyVol: 5,
-  maxSellShare: 0.15,
-  noSellSlots: 6,
+  minBuyers: 11,
+  minFlow: 4.5,
+  minBuyVol: 6,
+  maxSellShare: 0.12,
+  noSellSlots: 4,
   velWindow: 10,
-  minVelocity: 0.12,
-  minMultiple: 3.5,
-  minRungSol: 25,
-  maxAge: 400,
+  minVelocity: 0.08,
+  minMultiple: 3.0,
+  minRungSol: 15,
+  maxAge: 700,
   maxRqSol: 84,
-  freshRungSlots: 6,
-  tranche1: 0.06,
+  freshRungSlots: 10,
+  tranche1: 0.05,
   tranche2: 0.05,
-  tranche3: 0.05,
-  capPerCoin: 0.25,
-  add2Gain: 0.1,
-  add3Gain: 0.3,
-  addMinBuyers: 3,
-  bank1: 0.3,
-  bank2: 0.7,
-  hardCap: 1.5,
-  stop: 0.06,
-  trail: 0.16,
+  tranche3: 0.04,
+  capPerCoin: 0.2,
+  add2Gain: 0.04,
+  add3Gain: 0.2,
+  addMinBuyers: 2,
+  bank1: 0.12,
+  bank2: 0.3,
+  hardCap: 1.2,
+  stop: 0.05,
+  trail: 0.12,
   maxHold: 320,
-  stallSlots: 60,
+  stallSlots: 30,
   stallMinGain: 0.02,
-  decayBuyers: 1,
-  maxEntries: 3,
-  cooldown: 30,
+  decayBuyers: 2,
+  maxEntries: 2,
+  cooldown: 50,
   targetCoins: 24,
-  probeStakeSol: 0.011,
-  probeMinRqSol: 10,
-  probeHold: 6,
-  // Mid-ladder scalp tier disabled (scalpMinRq above any real reserve):
-  // on the dev window its quick banks paid curve fees faster than they
-  // earned them, so the book runs the upper ladder only.
-  scalpMinRq: 1000,
-  scalpMaxRq: 30,
-  scalpMultiple: 2.4,
-  scalpBuyers: 7,
-  scalpFlow: 2.5,
+  // Breadth probes disabled (probeMinRqSol above any real reserve):
+  // plain liquid micro round trips paid fees faster than they earned
+  // them on the dev window, so breadth comes from the ladder tiers.
+  probeStakeSol: 0.04,
+  probeMinRqSol: 1000,
+  probeHold: 8,
+  scalpMinRq: 8,
+  scalpMaxRq: 28,
+  scalpMultiple: 2.6,
+  scalpBuyers: 16,
+  scalpFlow: 7,
   scalpVelocity: 0.2,
-  scalpStake: 0.04,
-  scalpTp: 0.09,
+  scalpStake: 0.03,
+  scalpTp: 0.1,
   scalpSl: 0.035,
-  scalpHold: 45,
-  scalpStall: 18,
+  scalpHold: 50,
+  scalpStall: 20,
 };
 
 const RUNGS = [3, 8, 18, 35, 60];

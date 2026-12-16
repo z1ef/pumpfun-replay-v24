@@ -1,22 +1,25 @@
 // Pump.fun 6h Free Paper Replay entry (agent-fun/replay/v2), v24.
 //
 // Crowd-confirmed demand ladder with dispersion: a coin is bought
-// only after at least ten distinct non-creator wallets have bought
-// it in ten slots while its real SOL reserve sits on an upper
-// ladder rung (25+ SOL, freshly crossed) and price confirms at
-// 3.5x the create price. Sizing ramps in small tranches on fresh
-// confirmation under a strict 0.25 SOL per-coin cap, and exits
-// bank thirds at +30% and +70% before trailing the rest — gains
-// are spread over many small confirmed trades rather than one
-// launch-shape ride. Near completion (55+ SOL reserve) the crowd
-// bar lowers, because the reserve itself is the confirmation.
+// only after at least eleven distinct non-creator wallets have
+// bought it in ten slots while its real SOL reserve sits on a
+// ladder rung (15+ SOL, freshly crossed) and price confirms at
+// 3.0x the create price. Sizing ramps in crowd-scaled tranches on
+// fresh confirmation under a strict 0.20 SOL per-coin cap, and
+// exits bank thirds at +12% and +30% before trailing the rest —
+// gains are spread over many small confirmed trades rather than
+// one launch-shape ride. Near completion (55+ SOL reserve) the
+// crowd bar lowers, because the reserve itself is the
+// confirmation. A stricter mid-ladder tier (8-28 SOL, 16+ buyers)
+// banks quick +10% exits for breadth.
 //
 // The strategy lives in strategy.ts; this entrypoint wires it to
-// the kit's vendored harness shim. Parameters were tuned on the
-// dev window with the kit's local engine port, stress-median
-// first: looser crowds and mid-ladder scalps bled fees, so the
-// shipped book is the strict upper-ladder configuration below.
-// The grader runs `node /bot/main.ts` (Node 22 strips the types).
+// the kit's vendored harness shim. Parameters were tuned against
+// the official grade-local grader, stress-median first: looser
+// crowds, plain breadth probes and loose mid-ladder scalps all
+// bled fees, so the shipped book is the strict ladder
+// configuration below. The grader runs `node /bot/main.ts`
+// (Node 22 strips the types).
 
 import { runBot } from './vendor/makefun-bot.ts';
 import { createStrategy, DEFAULT_PARAMS } from './strategy.ts';
@@ -56,8 +59,8 @@ await runBot(
     scalpMinRq: 8,
     scalpMaxRq: 28,
     scalpMultiple: 2.6,
-    scalpBuyers: 14,
-    scalpFlow: 6,
+    scalpBuyers: 16,
+    scalpFlow: 7,
     scalpVelocity: 0.2,
     scalpStake: 0.03,
     scalpTp: 0.1,
