@@ -418,7 +418,7 @@ export function createStrategy(P: Params): Bot {
         const heldFor = slot - h.entrySlot;
 
         if (h.kind === 'probe') {
-          if (heldFor >= P.probeHold || gain >= 0.04 || gain <= -0.03) sellAll(mint);
+          if (heldFor >= P.probeHold || gain >= 0.05 || gain <= -0.03) sellAll(mint);
           continue;
         }
         if (h.kind === 'scalp') {
