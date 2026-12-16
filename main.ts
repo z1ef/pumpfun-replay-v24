@@ -52,6 +52,10 @@ await runBot(
     decayBuyers: 2,
     maxHold: 320,
     maxEntries: 2,
+    probeStakeSol: 0.025,
+    probeMinRqSol: 18,
+    probeHold: 5,
+    targetCoins: 22,
     cooldown: 50,
   }),
 );

@@ -248,6 +248,7 @@ export function createStrategy(P: Params): Bot {
     buyVol: number;
     buyers: number;
     sellShare: number;
+    whaleShare: number; // largest non-creator buyer's share of non-creator buy volume
   }
 
   function crowdOver(c: Coin, slot: number, span: number): Crowd {
@@ -255,19 +256,33 @@ export function createStrategy(P: Params): Bot {
     let bought = 0;
     let sold = 0;
     const buyers = new Set<Pubkey>();
+    const perBuyer = new Map<Pubkey, number>();
+    let crowdBought = 0;
     for (let i = c.ticks.length - 1; i >= 0; i--) {
       const t = c.ticks[i];
       if (t.slot <= slot - span) break;
       if (t.isBuy) {
         net += t.sol;
         bought += t.sol;
-        if (t.user !== c.creator) buyers.add(t.user);
+        if (t.user !== c.creator) {
+          buyers.add(t.user);
+          perBuyer.set(t.user, (perBuyer.get(t.user) ?? 0) + t.sol);
+          crowdBought += t.sol;
+        }
       } else {
         net -= t.sol;
         sold += t.sol;
       }
     }
-    return { net, buyVol: bought, buyers: buyers.size, sellShare: bought > 0 ? sold / bought : sold > 0 ? 1 : 0 };
+    let whale = 0;
+    for (const v of perBuyer.values()) if (v > whale) whale = v;
+    return {
+      net,
+      buyVol: bought,
+      buyers: buyers.size,
+      sellShare: bought > 0 ? sold / bought : sold > 0 ? 1 : 0,
+      whaleShare: crowdBought > 0 ? whale / crowdBought : 0,
+    };
   }
 
   function velocity(c: Coin, slot: number, pxNow: number): number {
@@ -403,7 +418,7 @@ export function createStrategy(P: Params): Bot {
         const heldFor = slot - h.entrySlot;
 
         if (h.kind === 'probe') {
-          if (heldFor >= P.probeHold || gain >= 0.04 || gain <= -0.03) sellAll(mint);
+          if (heldFor >= P.probeHold || gain >= 0.03 || gain <= -0.025) sellAll(mint);
           continue;
         }
         if (h.kind === 'scalp') {
@@ -531,6 +546,7 @@ export function createStrategy(P: Params): Bot {
             crowd.net >= (hi ? 1.5 : P.minFlow) &&
             crowd.buyVol >= (hi ? 2 : P.minBuyVol) &&
             crowd.sellShare <= P.maxSellShare &&
+            crowd.whaleShare <= 0.4 &&
             (hi || crowd.buyers >= 14 || crowd.net >= 6.5) &&
             velocity(c, slot, px) >= (hi ? 0.05 : P.minVelocity)
           ) {
@@ -565,7 +581,10 @@ export function createStrategy(P: Params): Bot {
           curve.real_quote_reserves >= sol(P.probeMinRqSol) &&
           slot - c.lastTradeSlot <= 5
         ) {
-          probeCands.push({ mint, rq: curve.real_quote_reserves });
+          const pc = crowdOver(c, slot, 10);
+          if (pc.buyers >= 6 && pc.net > 0 && pc.whaleShare <= 0.4) {
+            probeCands.push({ mint, rq: curve.real_quote_reserves });
+          }
         }
       }
       cands.sort((a, b) => b.score - a.score || (a.mint < b.mint ? -1 : a.mint > b.mint ? 1 : 0));
