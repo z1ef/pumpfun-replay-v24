@@ -531,6 +531,7 @@ export function createStrategy(P: Params): Bot {
             crowd.net >= (hi ? 1.5 : P.minFlow) &&
             crowd.buyVol >= (hi ? 2 : P.minBuyVol) &&
             crowd.sellShare <= P.maxSellShare &&
+            (hi || crowd.buyers >= 14 || crowd.net >= 6.5) &&
             velocity(c, slot, px) >= (hi ? 0.05 : P.minVelocity)
           ) {
             cands.push({ mint, score: crowd.buyers * 10 + crowd.net * 2 + c.rung * 3, buyers: crowd.buyers, net: crowd.net });
