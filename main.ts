@@ -43,7 +43,7 @@ await runBot(
     bank1: 0.12,
     bank2: 0.3,
     hardCap: 1.2,
-    stop: 0.05,
+    stop: 0.04,
     trail: 0.12,
     stallSlots: 30,
     add2Gain: 0.06,
