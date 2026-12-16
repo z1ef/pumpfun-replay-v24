@@ -440,7 +440,7 @@ export function createStrategy(P: Params): Bot {
         let exit = gain <= floor;
         // Early loser cut: a position still underwater after the crowd's
         // first push, with flow already negative, rarely recovers.
-        if (!exit && h.banked === 0 && heldFor >= 8 && gain <= -0.015 && c !== undefined && crowdOver(c, slot, 10).net < 0) exit = true;
+        if (!exit && h.banked === 0 && heldFor >= 12 && gain <= -0.02 && c !== undefined && crowdOver(c, slot, 10).net < 0) exit = true;
         if (!exit && h.banked === 2 && h.peakValue > 0n && Number(value) <= Number(h.peakValue) * (1 - P.trail)) exit = true;
         if (!exit && c !== undefined && heldFor >= 15) {
           const decay = crowdOver(c, slot, 10);
